@@ -292,7 +292,7 @@ class MediaFile
     case typ
     when :m4a
       TagLib::MP4::File.open(file) do |f|
-        return true if f.tag.item_map['covr'].to_cover_art_list.find do |p|
+        return true if f.tag.item_map['covr']&.to_cover_art_list.find do |p|
           p.format == TagLib::MP4::CoverArt::JPEG
         end
       end
@@ -308,7 +308,7 @@ class MediaFile
         tag = f.id3v2_tag
         # Don't overwrite an existing album cover.
         debug("Checking if the target mp3 file already has a cover.")
-        return true if tag && tag.frame_list('APIC').find do |p|
+        return true if tag && tag.frame_list('APIC')&.find do |p|
           p.type == TagLib::ID3v2::AttachedPictureFrame::FrontCover
         end
       end

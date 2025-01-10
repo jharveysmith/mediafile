@@ -96,15 +96,15 @@ class BulkMediaCopy
     initialize_threads(max)
     queue = Queue.new
     @work.each { |s| queue << s }
-    threads = []
+    @threads = []
     max.times do
-      threads << Thread.new do
+      @threads << Thread.new do
         while ( s = queue.pop(true) rescue nil)
           copy s
         end
       end
     end
-    threads.each { |t| t.join }
+    @threads.each { |t| t.join }
     cleanup
   end
 
@@ -116,14 +116,14 @@ class BulkMediaCopy
   end
 
   def copy(mediafile)
-    lock {
-      return unless copy_check?(mediafile)
+    check = lock {
+      return false unless copy_check?(mediafile)
       @count += 1
       if @progress
         left  = @work.count - @count
         left_perc = left == 0 ? left : left.to_f / @work.count * 100
-        cur = @copies.count - @count
-        cur_perc = cur == 0 ? cur : cur.to_f / left * 100 # @work.count * 100
+        cur = @threads.count { |t| t.alive? }
+        cur_perc = cur == 0 ? cur : cur.to_f / left * 100
         c = cur_perc == 100
         finished = @count.to_f / @work.count * 100
         f = finished == 100.0
@@ -150,7 +150,9 @@ class BulkMediaCopy
         ]
       end
       debug "#{mediafile.type} == #{@transcode[mediafile.type]}"
+      true
     }
+    return unless check
     err = false
     begin
       mediafile.copy transcode_table: @transcode
