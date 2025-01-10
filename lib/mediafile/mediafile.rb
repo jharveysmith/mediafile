@@ -140,7 +140,7 @@ class MediaFile
                   ["-"]
                   #raise "Please don't transcode to flac.  It is broken right now"
               when :mp3
-                %W{lame --quiet --preset extreme -h --add-id3v2 --id3v2-only} +
+                %W{lame --preset extreme -h --id3v2-only} +
                   (@title  ?  ["--tt", @title] : [] ) +
                   (@artist ?  ["--ta", @artist]: [] ) +
                   (@album  ?  ["--tl", @album] : [] ) +

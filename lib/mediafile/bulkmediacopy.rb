@@ -97,7 +97,7 @@ class BulkMediaCopy
     queue = Queue.new
     @work.each { |s| queue << s }
     @threads = []
-    max.times do
+    max.times do |i|
       @threads << Thread.new do
         while ( s = queue.pop(true) rescue nil)
           copy s
@@ -123,7 +123,7 @@ class BulkMediaCopy
         left  = @work.count - @count
         left_perc = left == 0 ? left : left.to_f / @work.count * 100
         cur = @threads.count { |t| t.alive? }
-        cur_perc = cur == 0 ? cur : cur.to_f / left * 100
+        cur_perc = cur == 0 ? cur : cur.to_f / @work.count * 100
         c = cur_perc == 100
         finished = @count.to_f / @work.count * 100
         f = finished == 100.0
