@@ -21,7 +21,7 @@ dest = '.'
 verbose = false
 debug = false
 progress = true
-count = `grep -c '^processor' /proc/cpuinfo`.strip.to_i / 2 | 1
+count = (`grep -c '^processor' /proc/cpuinfo`.strip.to_i / 2) | 1
 transcode = { flac: :mp3, wav: :mp3 }
 exclude_patterns = []
 album_artist = nil
@@ -134,7 +134,7 @@ if exclude_patterns.any?
       m = pat.match(is_a_regexp)
       raise "Bag pattern: '#{pat}'" unless m
       Regexp.new(*m.captures)
-    end.compact
+    end
   )
   puts "Using exclude pattern: #{pattern}" if verbose
   files.delete_if { |el| pattern.match el }
@@ -153,7 +153,7 @@ puts 'The following transcode table will be used:'
 puts transcode.any? ? transcode : 'none'
 puts 'Do you wish to proceed? (Y/n)'
 y = yes || gets
-if y =~ /n/i
+if /n/i.match?(y)
   puts 'User cancel.'
   exit
 end

@@ -1,4 +1,3 @@
-#!/usr/bin/env ruby
 # vim:et sw=2 ts=2
 
 require 'fileutils'
@@ -53,7 +52,6 @@ module MediaFile
     return if @@initialized
     @@thread_count = count
     if @@thread_count > 1
-      require 'thread'
       @@mutex = Mutex.new
     end
     @@initialized = true

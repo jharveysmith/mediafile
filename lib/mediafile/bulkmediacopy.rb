@@ -55,7 +55,7 @@ class BulkMediaCopy
     stop = Time.new
     duration = stop - start
     puts "Copied #{@count} files in #{ "%d:%d:%d:%d" % duration.to_duration} " +
-      "(~%.2f songs/second))." % [(@count/duration)]
+      ("(~%.2f songs/second)." % [(@count/duration)])
     dupes = @copies.select{ |_k,a| a.size > 1 }
     if dupes.any?
       msg = "*** Same file with multiple names detected ***"
@@ -72,7 +72,7 @@ class BulkMediaCopy
     end
     if @failed.any?
       puts "Some files failed to transfer."
-      @failed.each { |f| puts f.to_s }
+      @failed.each { |f| puts f }
     end
   end
 
@@ -97,7 +97,7 @@ class BulkMediaCopy
     queue = Queue.new
     @work.each { |s| queue << s }
     @threads = []
-    max.times do |i|
+    max.times do
       @threads << Thread.new do
         while ( s = queue.pop(true) rescue nil)
           copy s
@@ -126,7 +126,7 @@ class BulkMediaCopy
         cur_perc = cur == 0 ? cur : cur.to_f / @work.count * 100
         c = cur_perc == 100
         finished = @count.to_f / @work.count * 100
-        f = finished == 100.0
+        f = @count == @work.count
         action = case
                  when File.exist?(mediafile.out_path(transcode_table: @transcode))
                    'target already exists'

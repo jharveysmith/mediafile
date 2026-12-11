@@ -44,7 +44,7 @@ class MediaFile
   def copy(dest: @base_dir, transcode_table: {})
     destination = out_path base_dir: dest, transcode_table: transcode_table
     debug "destination is '#{destination}'"
-    if destination =~ /\/\.[a-zA-Z0-9]+$/
+    if /\/\.[a-zA-Z0-9]+$/.match?(destination)
       raise "This is the error you've been looking for!\n '#{@source}' => '#{destination}'"
     end
     temp_dest = tmp_path base_dir: dest, typ: transcode_table[@type]
@@ -84,7 +84,7 @@ class MediaFile
     set_cover_art(temp_dest)
     FileUtils.mv temp_dest, destination
   ensure
-    FileUtils.rm temp_dest if File.exist? temp_dest
+    FileUtils.rm_f temp_dest
   end
 
   def to_s
@@ -247,9 +247,9 @@ class MediaFile
       read_tags
       case
       when (@disc_number && (@track > 0) && @title) && !(@disc_total && @disc_total == 1)
-        "%1d_%02d-" % [@disc_number, @track] + clean_string(@title)
+        ("%1d_%02d-" % [@disc_number, @track]) + clean_string(@title)
       when (@track > 0 && @title)
-        "%02d-" % @track + clean_string(@title)
+        ("%02d-" % @track) + clean_string(@title)
       when @title && @title != ""
         clean_string(@title)
       else
@@ -276,9 +276,7 @@ class MediaFile
       }.join('-')
     }.join('_').gsub(
       /^[.]/, ''
-    ).gsub(
-      /_+/, '_'
-    )
+    ).squeeze('_')
     t = "UNKNOWN" if t == ""
     debug("clean_string: '#{my_string} => '#{t}'")
     t
@@ -303,7 +301,7 @@ class MediaFile
     case typ
     when :m4a
       TagLib::MP4::File.open(file) do |f|
-        return true if f.tag.item_map['covr']&.to_cover_art_list.find do |p|
+        return true if f.tag.item_map['covr']&.to_cover_art_list&.find do |p|
           p.format == TagLib::MP4::CoverArt::JPEG
         end
       end
@@ -508,7 +506,7 @@ class MediaFile
             [:@disc_number,  ['DISCNUMBER'], :to_i ],
             [:@disc_total,   ['DISCTOTAL'], :to_i ]
           ].each do |field,list,func|
-            val = list.collect{ |i| tag.field_list_map[i] }.select{|i| i }.first
+            val = list.collect{ |i| tag.field_list_map[i] }.find { |i| i }
             instance_variable_set(field, val[0].send(func)) if val
           end
         end
