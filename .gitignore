@@ -11,3 +11,6 @@ pkg/
 
 # bundler config
 .bundle/
+
+# lock files
+*.lock
