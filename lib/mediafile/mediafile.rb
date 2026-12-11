@@ -175,9 +175,14 @@ class MediaFile
 
     pipes = Hash[[:encoder,:decoder].zip IO.pipe]
     #readable, writeable = IO.pipe
+    errlogs = {
+      decoder: Tempfile.new(['mediafile-decoder', '.err']),
+      encoder: Tempfile.new(['mediafile-encoder', '.err'])
+    }
+    errlogs.each_value(&:close)
     pids = {
-      spawn(*decoder, :out=>pipes[:decoder], :err=>"/tmp/decoder.err") => :decoder,
-      spawn(*encoder, :in =>pipes[:encoder], :err=>"/tmp/encoder.err") => :encoder,
+      spawn(*decoder, :out=>pipes[:decoder], :err=>errlogs[:decoder].path) => :decoder,
+      spawn(*encoder, :in =>pipes[:encoder], :err=>errlogs[:encoder].path) => :encoder,
     }
     tpids = pids.keys
     err = []
@@ -209,10 +214,16 @@ class MediaFile
       raise
     end
     if err.any?
-      error "###\nError transcoding #{@source}: #{err.map{ |it,stat|
-        "#{it} EOT:#{stat.exitstatus} #{stat}" }.join(" and ") }\n###\n"
-      raise
+      msg = "Error transcoding #{@source}: " + err.map { |it, stat|
+        stderr = File.read(errlogs[it].path).strip
+        "#{it} EOT:#{stat.exitstatus} #{stat}" +
+          (stderr.empty? ? '' : "\n#{it} stderr:\n#{stderr}")
+      }.join(" and ")
+      error "###\n#{msg}\n###\n"
+      raise msg
     end
+  ensure
+    errlogs&.each_value(&:unlink)
   end
 
   # directory names cannot end with a '.'
@@ -268,7 +279,7 @@ class MediaFile
     ).gsub(
       /_+/, '_'
     )
-    t == "" ? "UNKNOWN" : t
+    t = "UNKNOWN" if t == ""
     debug("clean_string: '#{my_string} => '#{t}'")
     t
   end
@@ -357,11 +368,11 @@ class MediaFile
     typ = file[/(\w+)$/].downcase.to_sym
     case typ
     when :m4a
-      TagLib::MP4::File.open(file) do
+      TagLib::MP4::File.open(file) do |f|
         c = TagLib::MP4::CoverArt.new(TagLib::MP4::CoverArt::JPEG, cover_art)
         item = TagLib::MP4::Item.from_cover_art_list([c])
-        file.tag.item_map.insert('covr', item)
-        file.save
+        f.tag.item_map.insert('covr', item)
+        f.save
       end
     when :flac
       TagLib::FLAC::File.open(file) do |f|

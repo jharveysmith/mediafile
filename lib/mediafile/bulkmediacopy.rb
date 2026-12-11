@@ -122,7 +122,7 @@ class BulkMediaCopy
       if @progress
         left  = @work.count - @count
         left_perc = left == 0 ? left : left.to_f / @work.count * 100
-        cur = @threads.count { |t| t.alive? }
+        cur = @threads ? @threads.count(&:alive?) : 1
         cur_perc = cur == 0 ? cur : cur.to_f / @work.count * 100
         c = cur_perc == 100
         finished = @count.to_f / @work.count * 100

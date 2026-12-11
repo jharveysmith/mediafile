@@ -1,3 +1,3 @@
 module MediaFile
-  VERSION = "1.0.0" unless defined?(::MediaFile::VERSION)
+  VERSION = "1.0.1" unless defined?(::MediaFile::VERSION)
 end

@@ -98,12 +98,10 @@ opts = OptionParser.new do |opt|
   begin
     opt.parse!
     if kill && me
-      raise OptionParser::InvalidOption.new(
-        '--copy and --transcode are conflicting'
-      ), 'Argument Eror'
+      raise OptionParser::InvalidOption, '--copy and --transcode are conflicting'
     end
-  rescue OptionParser::InvalidOption
-    warn "#{PROGNAME}: #{$ERROR_INFO}"
+  rescue OptionParser::ParseError
+    warn "#{$PROGRAM_NAME}: #{$ERROR_INFO}"
     die opt
   end
 end

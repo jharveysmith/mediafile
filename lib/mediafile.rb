@@ -7,6 +7,7 @@ require 'digest/md5'
 require 'timeout'
 require 'taglib'
 require 'set'
+require 'tempfile'
 require 'mediafile/version'
 
 module MakeMakefile::Logging

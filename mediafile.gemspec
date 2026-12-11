@@ -16,7 +16,6 @@ Gem::Specification.new do |s|
 
   s.add_dependency 'taglib-ruby', '~> 2' #, '~> 0.6', '>= 0.6.0'
 
-
   s.files       = Dir["./lib/**/**"] + Dir["./bin/*"]
   s.executables << 'music_cp'
   s.homepage    = 'https://github.com/seginoviax/mediafile'
