@@ -12,9 +12,12 @@ require 'mediafile/version'
 
 current_gem = "mediafile-#{MediaFile::VERSION}.gem"
 
-task build_gem: !File.exist?(current_gem) do
+file current_gem do
   sh 'gem build mediafile.gemspec'
 end
+
+desc "Build #{current_gem} (skipped if it already exists)"
+task build_gem: current_gem
 
 task :rubocop do
   sh 'bundle exec rubocop --only Lint,Bundler,Performance,Security'
