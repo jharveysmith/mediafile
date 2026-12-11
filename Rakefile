@@ -19,6 +19,18 @@ end
 desc "Build #{current_gem} (skipped if it already exists)"
 task build_gem: current_gem
 
+# Files packaged into the gem (see s.files in the gemspec).
+gem_sources = FileList['mediafile.gemspec', 'lib/**/*', 'bin/*'].select { |f| File.file?(f) }
+
+desc "Fail if #{current_gem} is older than any file it is built from"
+task check_gem_fresh: :build_gem do
+  newest = gem_sources.max_by { |f| File.mtime(f) }
+  if File.mtime(current_gem) < File.mtime(newest)
+    abort "#{current_gem} is older than #{newest} (modified #{File.mtime(newest)}).\n" \
+          "Delete #{current_gem} and rebuild, or bump the version, before pushing."
+  end
+end
+
 task :rubocop do
   sh 'bundle exec rubocop --only Lint,Bundler,Performance,Security'
 end
@@ -32,11 +44,11 @@ end
 
 namespace :push do
   desc 'Push to rubygems'
-  task rubygems: :build_gem do
+  task rubygems: :check_gem_fresh do
     sh "gem push #{current_gem}"
   end
   desc 'Push to geminabox'
-  task geminabox: :build_gem do
+  task geminabox: :check_gem_fresh do
     sh "gem geminabox #{current_gem}"
   end
 end
