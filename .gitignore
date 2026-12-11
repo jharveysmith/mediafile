@@ -8,3 +8,6 @@ tmp/
 # built gems
 pkg/
 *.gem
+
+# bundler config
+.bundle/
