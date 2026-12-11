@@ -338,7 +338,7 @@ class MediaFile
     case @type
     when :m4a
       TagLib::MP4::File.open(@source) do |f|
-        p = f.tag.item_map['covr'].to_cover_art_list.first
+        p = f.tag.item_map['covr']&.to_cover_art_list&.first
         p.data if p
       end
     when :flac
