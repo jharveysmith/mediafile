@@ -285,7 +285,7 @@ class MediaFile
       c.split('-').map{ |d|
         next if d[/_/]
         debug("capitalize: '#{d}'")
-        d.capitalize
+        capitalize_word(d)
       }.join('-')
     }.join('_').gsub(
       /^[.]/, ''
@@ -293,6 +293,22 @@ class MediaFile
     t = "UNKNOWN" if t == ""
     debug("clean_string: '#{my_string} => '#{t}'")
     t
+  end
+
+  # Like String#capitalize, but a letter only changes case when the result
+  # maps back to it. Letters without a capital of their own, such as the
+  # micro sign (which Unicode upcases to Greek capital Mu) and ß (to "SS"),
+  # are left as they are, so the name keeps its spelling.
+  def capitalize_word(word)
+    first, rest = word[0], word[1..]
+    return word if first.nil?
+
+    up = first.upcase
+    first = up if up.downcase == first
+    first + rest.each_char.map { |c|
+      down = c.downcase
+      down.upcase == c ? down : c
+    }.join
   end
 
   def tmp_file_name

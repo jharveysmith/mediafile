@@ -67,6 +67,19 @@ class TestCleanString < Minitest::Test
   def test_keeps_non_ascii_letters
     assert_equal 'Beyoncé_Déjà', clean('beyoncé déjà')
   end
+
+  def test_capitalizes_non_ascii_letters_that_have_a_case_partner
+    assert_equal 'Élan_Vital', clean('ÉLAN vital')
+    assert_equal 'Μουσική', clean('μουσική')
+  end
+
+  # µ (the micro sign) and ß have no capital of their own: Unicode maps them
+  # to Greek capital Mu and to "SS", which would change the name.
+  def test_leaves_letters_without_a_case_partner_alone
+    assert_equal 'Hunter_µ-Ziq_Remix', clean('Hunter - µ-Ziq Remix')
+    assert_equal 'Straße', clean('straße')
+    assert_equal 'ßtart', clean('ßtart')
+  end
 end
 
 class TestToDuration < Minitest::Test
