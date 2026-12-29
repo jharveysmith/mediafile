@@ -311,6 +311,19 @@ class MediaFile
     }.join
   end
 
+  # A disc number or total below 1 means there is none: encoders write
+  # 0 or 0/0 when they don't know the disc.
+  def disc_count(value)
+    n = value.to_s.to_i
+    n.positive? ? n : nil
+  end
+
+  # "2" or "2/3" (the form of TPOS, and sometimes DISCNUMBER) to [2, 3].
+  def disc_pair(value)
+    number, total = value.to_s.split('/', 2)
+    [disc_count(number), disc_count(total)]
+  end
+
   def tmp_file_name
     "." + new_file_name
   end
@@ -496,9 +509,11 @@ class MediaFile
     case @type
     when :m4a
       TagLib::MP4::File.open(@source) do |file|
-        @disc_number = file.tag.item_map["disk"] ?
-                       file.tag.item_map["disk"].to_int_pair[0] :
-                       nil
+        if (disk = file.tag.item_map["disk"])
+          number, total = disk.to_int_pair
+          @disc_number = disc_count(number)
+          @disc_total = disc_count(total)
+        end
         @album_artist = file.tag.item_map["aART"] ?
                         file.tag.item_map["aART"].to_string_list[0] :
                         @album_artist
@@ -507,25 +522,20 @@ class MediaFile
       TagLib::FLAC::File.open(@source) do |file|
         tag = file.xiph_comment
         if tag
-          [
-            [:@album_artist, ['ALBUMARTIST', 'ALBUM ARTIST', 'ALBUM_ARTIST'], :to_s ],
-            [:@disc_number,  ['DISCNUMBER'], :to_i ],
-            [:@disc_total,   ['DISCTOTAL'], :to_i ]
-          ].each do |field,list,func|
-            val = list.collect{ |i| tag.field_list_map[i] }.find { |i| i }
-            instance_variable_set(field, val[0].send(func)) if val
-          end
+          field = ->(*names) { names.filter_map { |i| tag.field_list_map[i] }.first&.first }
+          aa = field.call('ALBUMARTIST', 'ALBUM ARTIST', 'ALBUM_ARTIST')
+          @album_artist = aa if aa
+          @disc_number, in_number = disc_pair(field.call('DISCNUMBER'))
+          @disc_total = disc_count(field.call('DISCTOTAL', 'TOTALDISCS')) || in_number
         end
       end
     when :mp3
       TagLib::MPEG::File.open(@source) do |file|
         tag = file.id3v2_tag
         if tag
-          [[:@album_artist, 'TPE2', :to_s], [:@disc_number, 'TPOS', :to_i]].each do |field,list,func|
-            if tag.frame_list(list).first and tag.frame_list(list).first.to_s.size > 0
-              instance_variable_set(field, "#{tag.frame_list(list).first}".send(func) )
-            end
-          end
+          aa = tag.frame_list('TPE2').first.to_s
+          @album_artist = aa unless aa.empty?
+          @disc_number, @disc_total = disc_pair(tag.frame_list('TPOS').first)
         end
       end
     end

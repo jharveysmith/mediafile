@@ -284,3 +284,75 @@ class TestMediaFileCopy < MediaFileTest
     refute_match(/ERROR/, loud)
   end
 end
+
+# The disc part of a file name: "2_03-Title" for disc 2 of a set, plain
+# "03-Title" when there is no disc number or only one disc.
+class TestDiscNaming < MediaFileTest
+  # Replace the disc tags of a copied fixture. number and total are strings
+  # as they would appear in the tag; nil leaves that part out.
+  def set_disc(path, number, total = nil)
+    case path
+    when /\.mp3$/
+      TagLib::MPEG::File.open(path) do |f|
+        tag = f.id3v2_tag(true)
+        tag.remove_frames('TPOS')
+        frame = TagLib::ID3v2::TextIdentificationFrame.new('TPOS', TagLib::String::UTF8)
+        frame.text = total ? "#{number}/#{total}" : number
+        tag.add_frame(frame)
+        f.save
+      end
+    when /\.m4a$/
+      TagLib::MP4::File.open(path) do |f|
+        f.tag.item_map.insert('disk', TagLib::MP4::Item.from_int_pair([number.to_i, total.to_i]))
+        f.save
+      end
+    when /\.flac$/
+      TagLib::FLAC::File.open(path) do |f|
+        tag = f.xiph_comment
+        %w[DISCNUMBER DISCTOTAL TOTALDISCS].each { |k| tag.remove_fields(k) }
+        tag.add_field('DISCNUMBER', number, true)
+        tag.add_field('DISCTOTAL', total, true) if total
+        f.save
+      end
+    end
+    path
+  end
+
+  def name_for(ext, number, total = nil)
+    media(set_disc(fixture("tagged.#{ext}"), number, total)).send(:new_file_name)
+  end
+
+  %w[flac mp3 m4a].each do |ext|
+    define_method("test_disc_zero_is_no_disc_#{ext}") do
+      assert_equal '03-Hello_World', name_for(ext, '0', '0')
+      assert_equal '03-Hello_World', name_for(ext, '0') unless ext == 'm4a'
+    end
+
+    define_method("test_one_disc_of_one_has_no_disc_prefix_#{ext}") do
+      assert_equal '03-Hello_World', name_for(ext, '1', '1')
+    end
+
+    define_method("test_disc_of_a_set_has_a_disc_prefix_#{ext}") do
+      assert_equal '2_03-Hello_World', name_for(ext, '2', '3')
+    end
+
+    define_method("test_disc_without_a_total_keeps_its_prefix_#{ext}") do
+      assert_equal '2_03-Hello_World', name_for(ext, '2', ext == 'm4a' ? '0' : nil)
+    end
+  end
+
+  def test_flac_disc_number_may_hold_the_total
+    path = fixture('tagged.flac')
+    TagLib::FLAC::File.open(path) do |f|
+      %w[DISCNUMBER DISCTOTAL TOTALDISCS].each { |k| f.xiph_comment.remove_fields(k) }
+      f.xiph_comment.add_field('DISCNUMBER', '1/1', true)
+      f.save
+    end
+    assert_equal '03-Hello_World', media(path).send(:new_file_name)
+  end
+
+  def test_non_numeric_disc_is_no_disc
+    assert_equal '03-Hello_World', name_for('mp3', 'A')
+    assert_equal '03-Hello_World', name_for('flac', 'A')
+  end
+end
